@@ -1,5 +1,7 @@
 import { memo } from 'react'
 
+const MAX_AMOUNT = 999999.99
+
 const AmountInput = memo(({ value, onChange }) => {
   return (
     <input
@@ -7,11 +9,16 @@ const AmountInput = memo(({ value, onChange }) => {
       inputMode="decimal"
       value={value}
       onChange={(e) => {
-        const v = e.target.value.replace(/[^0-9.]/g, '')
+        let v = e.target.value.replace(/[^0-9.]/g, '')
         const parts = v.split('.')
-        if (parts.length > 2) {
-          parts[1] = parts.slice(1).join('')
-          e.target.value = parts.join('.')
+        if (parts.length > 2) parts[1] = parts.slice(1).join('')
+        if (parts[1] && parts[1].length > 2) parts[1] = parts[1].slice(0, 2)
+        v = parts.join('.')
+        const num = parseFloat(v)
+        if (num > MAX_AMOUNT) {
+          e.target.value = MAX_AMOUNT.toString()
+          onChange(MAX_AMOUNT.toString())
+          return
         }
         onChange(e.target.value)
       }}

@@ -1,6 +1,9 @@
 import { memo, useCallback } from 'react'
+import { CATEGORIES } from '../constants/categories'
+import { formatAmount } from '../constants/currency'
 
-const ExpenseItem = memo(({ expense, category, onDelete }) => {
+const ExpenseItem = memo(({ expense, onDelete }) => {
+  const category = CATEGORIES.find((c) => c.id === expense.category)
   const handleDelete = useCallback(() => onDelete(expense.id), [expense.id, onDelete])
 
   return (
@@ -24,7 +27,7 @@ const ExpenseItem = memo(({ expense, category, onDelete }) => {
       </div>
       <div className="flex items-center gap-2">
         <span className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
-          ${expense.amount.toFixed(2)}
+          {formatAmount(expense.amount)}
         </span>
         {!expense.synced && (
           <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>*</span>
@@ -42,20 +45,12 @@ const ExpenseItem = memo(({ expense, category, onDelete }) => {
   )
 })
 
-const ExpenseList = memo(({ expenses, categories, onDelete }) => {
+export const ExpenseList = memo(({ expenses, onDelete }) => {
   return (
-    <div className="mt-4">
-      <h2 className="mb-3 text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
-        Recent Expenses
-      </h2>
+    <div>
       <div className="flex flex-col gap-2">
         {expenses.map((exp) => (
-          <ExpenseItem
-            key={exp.id}
-            expense={exp}
-            category={categories.find((c) => c.id === exp.category)}
-            onDelete={onDelete}
-          />
+          <ExpenseItem key={exp.id} expense={exp} onDelete={onDelete} />
         ))}
       </div>
       <p className="mt-3 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -64,5 +59,3 @@ const ExpenseList = memo(({ expenses, categories, onDelete }) => {
     </div>
   )
 })
-
-export default ExpenseList

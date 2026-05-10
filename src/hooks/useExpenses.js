@@ -1,4 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
+import { LS } from '../utils/storage'
+
+const MAX_EXPENSES = 500
 
 export function useExpenses(storageKey) {
   const [expenses, setExpenses] = useState([])
@@ -8,16 +11,14 @@ export function useExpenses(storageKey) {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(storageKey)
-      if (raw) {
-        const parsed = JSON.parse(raw)
-        if (Array.isArray(parsed)) {
-          setExpenses(parsed.sort(byDateDesc))
-          setSyncCount(parsed.filter((e) => !e.synced).length)
-        }
+      const data = LS.getJSON(storageKey)
+      if (data && Array.isArray(data)) {
+        const sorted = data.sort(byDateDesc).slice(0, MAX_EXPENSES)
+        setExpenses(sorted)
+        setSyncCount(sorted.filter((e) => !e.synced).length)
       }
     } catch (err) {
-      console.error('Failed to load expenses from localStorage:', err)
+      console.error('Failed to load expenses:', err)
       setError(err)
     } finally {
       setLoading(false)
@@ -25,14 +26,14 @@ export function useExpenses(storageKey) {
   }, [storageKey])
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(expenses))
+    LS.setJSON(storageKey, expenses)
   }, [storageKey, expenses])
 
   const addExpenseLocal = useCallback(
     (expense) => {
       setExpenses((prev) => {
-        const next = [expense, ...prev]
-        localStorage.setItem(storageKey, JSON.stringify(next))
+        const next = [expense, ...prev].slice(0, MAX_EXPENSES)
+        LS.setJSON(storageKey, next)
         return next
       })
       return expense
@@ -44,7 +45,7 @@ export function useExpenses(storageKey) {
     (id) => {
       setExpenses((prev) => {
         const next = prev.map((e) => (e.id === id ? { ...e, synced: true } : e))
-        localStorage.setItem(storageKey, JSON.stringify(next))
+        LS.setJSON(storageKey, next)
         return next
       })
       setSyncCount((prev) => Math.max(0, prev - 1))
@@ -56,7 +57,7 @@ export function useExpenses(storageKey) {
     (id) => {
       setExpenses((prev) => {
         const next = prev.filter((e) => e.id !== id)
-        localStorage.setItem(storageKey, JSON.stringify(next))
+        LS.setJSON(storageKey, next)
         return next
       })
     },
@@ -66,7 +67,7 @@ export function useExpenses(storageKey) {
   const markAllSynced = useCallback(() => {
     setExpenses((prev) => {
       const next = prev.map((e) => ({ ...e, synced: true }))
-      localStorage.setItem(storageKey, JSON.stringify(next))
+      LS.setJSON(storageKey, next)
       return next
     })
     setSyncCount(0)
